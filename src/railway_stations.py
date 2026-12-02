@@ -3,7 +3,6 @@ import requests
 import csv
 import gzip
 import pandas as pd
-import numpy as np
 from dotenv import load_dotenv
 from helpers import add_next_station_direction, get_hour
 
@@ -127,26 +126,6 @@ def filter_cif(src, dst):
                 if rec == "LT":
                     bs = None
 
-filter_cif(cif_path, stops_path)
-
-stops = pd.read_csv(stops_path, dtype=str)
-
-
-
-stations = pd.DataFrame({
-    "tiploc": naptan["ATCOCode"].str.removeprefix("9100"),
-    "station_name": naptan["CommonName"].str.removesuffix(" Rail Station"),
-    "latitude": naptan["Latitude"].astype(float),
-    "longitude": naptan["Longitude"].astype(float),
-})
-
-stops_merged = stops.merge(stations, on="tiploc", how="left")
-
-
-
-
-
-
 def filter_to_date(df, date):
     df = df.copy()
     date = pd.Timestamp(date)
@@ -169,23 +148,37 @@ def filter_to_date(df, date):
     return df[valid_date & valid_day].copy()
 
 
+filter_cif(cif_path, stops_path)
 
+# load in data
+stops = pd.read_csv(stops_path, dtype=str)
+
+stations = pd.DataFrame({
+    "tiploc": naptan["ATCOCode"].str.removeprefix("9100"),
+    "station_name": naptan["CommonName"].str.removesuffix(" Rail Station"),
+    "latitude": naptan["Latitude"].astype(float),
+    "longitude": naptan["Longitude"].astype(float),
+})
+
+
+# combine schedules data and stations information
+stops_merged = stops.merge(stations, on="tiploc", how="left")
+
+# assign departure hour 07:00 -> 0700, 09:59 -> 0900 etc.
 stops_merged["departure_hour"] = stops_merged["public_departure"].apply(get_hour)
 
-# remove final stops (departure_hour = None)
+# remove final stop of journeys (departure_hour = None)
 stops_merged = stops_merged.dropna(subset = ['departure_hour'])
 
 # restrict to daytime only
 stops_merged['departure_hour'] = stops_merged['departure_hour'].astype(int)
 stops_merged = stops_merged[stops_merged['departure_hour'].between(DAY_START, DAY_END)]
 
-
+# restrict to one day
 stops_merged = filter_to_date(stops_merged, CHOSEN_DATE)
 stops_merged = add_next_station_direction(stops_merged)
 
-
-
-
+# count trains in each direction per station per hour
 direction_counts = (
     stops_merged
     .groupby(["tiploc", "station_name", "departure_hour", "direction"])
@@ -196,4 +189,3 @@ direction_counts = (
 direction_counts.columns.name = None
 
 print(direction_counts.sample(15))
-
