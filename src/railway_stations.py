@@ -5,6 +5,7 @@ import gzip
 import pandas as pd
 import numpy as np
 from dotenv import load_dotenv
+from helpers import add_next_station_direction, get_hour
 
 data_dir = "../../data/"
 os.makedirs(data_dir, exist_ok=True)
@@ -15,9 +16,9 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 user = os.getenv("NR_USER")
 password = os.getenv("NR_PASS")
 
-CHOSEN_DATE = pd.Timestamp("2026-10-14")
-DAY_START = 700
-DAY_END = 1900
+CHOSEN_DATE = pd.Timestamp(os.getenv("CHOSEN_DATE"))
+DAY_START = int(os.getenv("DAY_START"))
+DAY_END = int(os.getenv("DAY_END"))
 
 # Import Network Rail data
 r = requests.get(
@@ -141,61 +142,10 @@ stations = pd.DataFrame({
 
 stops_merged = stops.merge(stations, on="tiploc", how="left")
 
-def get_direction(lat, lon, next_lat, next_lon):
-    if pd.isna([lat, lon, next_lat, next_lon]).any():
-        return None
-
-    lat1 = np.radians(lat)
-    lat2 = np.radians(next_lat)
-    delta_lon = np.radians(next_lon - lon)
-
-    # Calculate bearing
-    x = np.sin(delta_lon) * np.cos(lat2)
-
-    y = (
-        np.cos(lat1) * np.sin(lat2)
-        - np.sin(lat1) * np.cos(lat2) * np.cos(delta_lon)
-    )
-
-    bearing = np.degrees(np.arctan2(x, y))
-    bearing = (bearing + 360) % 360
-
-    # Convert bearing into one of 8 directions
-    directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-
-    index = int((bearing + 22.5) // 45) % 8
-
-    return directions[index]
 
 
-def add_next_station_direction(df):
-    df = df.copy()
 
-    journey_cols = [
-        "train_uid",
-        "date_from",
-        "date_to",
-        "days_run",
-        "headcode"
-    ]
 
-    grouped = df.groupby(journey_cols)
-
-    df["next_station"] = grouped["station_name"].shift(-1)
-    df["next_station_latitude"] = grouped["latitude"].shift(-1)
-    df["next_station_longitude"] = grouped["longitude"].shift(-1)
-
-    df["direction"] = df.apply(
-        lambda row: get_direction(
-            row["latitude"],
-            row["longitude"],
-            row["next_station_latitude"],
-            row["next_station_longitude"]
-        ),
-        axis=1
-    )
-
-    return df
 
 def filter_to_date(df, date):
     df = df.copy()
@@ -218,11 +168,7 @@ def filter_to_date(df, date):
 
     return df[valid_date & valid_day].copy()
 
-def get_hour(time):
-    if pd.isna(time):
-        return None
 
-    return str(time).zfill(4)[:2] + "00"
 
 stops_merged["departure_hour"] = stops_merged["public_departure"].apply(get_hour)
 
