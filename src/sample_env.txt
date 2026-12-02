@@ -1,0 +1,7 @@
+# fill in with national rail login details and save as .env
+NR_USER = "email address"
+NR_PASS = "password"
+
+CHOSEN_DATE = "2026-12-09"
+DAY_START = 700
+DAY_END = 1900
