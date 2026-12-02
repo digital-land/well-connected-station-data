@@ -2,11 +2,14 @@
 Helpers for counting tram, metro, Underground and railway services per hour
 
 """
+
+
 import numpy as np
 import pandas as pd
 
 
-def get_direction(lat, lon, next_lat, next_lon):
+def get_direction(lat: float, lon: float, next_lat: float, next_lon: float) -> str | None:
+    """Return the compass direction from the current stop to the next stop."""
     if pd.isna([lat, lon, next_lat, next_lon]).any():
         return None
 
@@ -32,7 +35,8 @@ def get_direction(lat, lon, next_lat, next_lon):
 
     return directions[index]
 
-def add_next_station_direction(df):
+def add_next_station_direction(df: pd.DataFrame) -> pd.DataFrame:
+    """Add the next station's coordinates and compass direction for each journey."""
     df = df.copy()
 
     journey_cols = [
@@ -61,7 +65,8 @@ def add_next_station_direction(df):
 
     return df
 
-def get_hour(time):
+def get_hour(time: str | None) -> str | None:
+    """Return the hour of a time as a four-digit string, or None if the time is missing."""
     if pd.isna(time):
         return None
 
