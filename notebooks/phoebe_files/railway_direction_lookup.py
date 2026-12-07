@@ -5,7 +5,7 @@ import gzip
 import pandas as pd
 import json
 from dotenv import load_dotenv
-from helpers import add_next_station_direction, get_hour
+from notebooks.phoebe_files.helpers import add_next_station_direction, get_hour
 
 data_dir = "../../data/"
 os.makedirs(data_dir, exist_ok=True)
