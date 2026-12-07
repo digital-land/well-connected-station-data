@@ -6,6 +6,10 @@ import pandas as pd
 from dotenv import load_dotenv
 from helpers import add_next_station_direction, get_hour
 
+"""
+- Assigns one of N, E, S, W, NE, SE, NW, NE as direction
+"""
+
 data_dir = "../../data/"
 os.makedirs(data_dir, exist_ok=True)
 cif_path = os.path.join(data_dir, "CIF_ALL_FULL_DAILY_toc-full.CIF.gz")
@@ -189,3 +193,5 @@ direction_counts = (
 direction_counts.columns.name = None
 
 print(direction_counts.sample(15))
+
+#direction_counts.to_csv("railway_counts_v1.csv")
