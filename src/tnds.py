@@ -52,10 +52,17 @@ def download_regions(user, password, data_dir, regions=REGIONS, refresh=False):
     for region in regions:
         path = os.path.join(data_dir, f"{region}.zip")
         if refresh or not os.path.exists(path):
+            print(f"  {region}: downloading...", flush=True)
+            # download to a .part file so an interrupted download isn't mistaken for a complete zip
+            part = path + ".part"
             with FTP("ftp.tnds.basemap.co.uk") as ftp:
                 ftp.login(user, password)
-                with open(path, "wb") as f:
+                with open(part, "wb") as f:
                     ftp.retrbinary(f"RETR {region}.zip", f.write)
+            os.replace(part, path)
+            print(f"  {region}: done ({os.path.getsize(path) / 1e6:,.0f} MB)", flush=True)
+        else:
+            print(f"  {region}: already downloaded", flush=True)
         paths[region] = path
     return paths
 

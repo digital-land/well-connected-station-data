@@ -25,6 +25,7 @@ DAY_START = int(os.getenv("DAY_START"))
 DAY_END = int(os.getenv("DAY_END"))
 
 # Import Network Rail data
+print("[1/6] Downloading the Network Rail timetable (CIF)", flush=True)
 r = requests.get(
     "https://publicdatafeeds.networkrail.co.uk/ntrod/CifFileAuthenticate",
     params={"type": "CIF_ALL_FULL_DAILY", "day": "toc-full.CIF.gz"},
@@ -35,9 +36,10 @@ r.raise_for_status()
 with open(cif_path, "wb") as f:
     for chunk in r.iter_content(1 << 20):
         f.write(chunk)
-print(f"Saved {cif_path}")
+print(f"  Saved {cif_path} ({os.path.getsize(cif_path) / 1e6:,.0f} MB)", flush=True)
 
 # Import NaPTAN station data
+print("[2/6] Downloading NaPTAN rail stations", flush=True)
 naptan = pd.read_csv(
     "https://naptan.api.dft.gov.uk/v1/access-nodes?atcoAreaCodes=910&dataFormat=csv",
     dtype=str,
@@ -153,10 +155,12 @@ def filter_to_date(df, date):
     return df[valid_date & valid_day].copy()
 
 
+print("[3/6] Extracting permanent schedules' public stops from the timetable", flush=True)
 filter_cif(cif_path, stops_path)
 
 # load in data
 stops = pd.read_csv(stops_path, dtype=str)
+print(f"  {len(stops):,} stops", flush=True)
 
 stations = pd.DataFrame({
     "tiploc": naptan["ATCOCode"].str.removeprefix("9100"),
@@ -167,6 +171,7 @@ stations = pd.DataFrame({
 
 
 # combine schedules data and stations information
+print(f"[4/6] Joining stations and filtering to {CHOSEN_DATE.date()}, {DAY_START:04d}-{DAY_END:04d}", flush=True)
 stops_merged = stops.merge(stations, on="tiploc", how="left")
 
 # assign departure hour 07:00 -> 0700, 09:59 -> 0900 etc.
@@ -181,7 +186,12 @@ stops_merged = stops_merged[stops_merged['departure_hour'].between(DAY_START, DA
 
 # restrict to one day
 stops_merged = filter_to_date(stops_merged, CHOSEN_DATE)
+print(f"  {len(stops_merged):,} departures", flush=True)
+
+print("[5/6] Working out the direction to each next stop", flush=True)
 stops_merged = add_next_station_direction(stops_merged)
+
+print("[6/6] Counting departures per station, hour and direction", flush=True)
 
 # count trains in each direction per station per hour
 direction_counts = (

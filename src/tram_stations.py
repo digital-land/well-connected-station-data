@@ -36,16 +36,21 @@ def format_time(t):
 
 # Download the TNDS regional zips (about 1.45 GB). Zips already in data/ are reused;
 # TNDS refreshes weekly, so delete data/*.zip to get current timetables.
+print("[1/5] Downloading TNDS regional timetables", flush=True)
 download_regions(tnds_user, tnds_password, data_dir)
 
 # Stop calls on the chosen date for every light rail network
+print(f"[2/5] Reading light rail timetables for {CHOSEN_DATE.date()}", flush=True)
 data, failed = all_tram_calls(CHOSEN_DATE.date(), data_dir)
+print(f"  {len(data):,} stop calls", flush=True)
 if len(failed):
     print(f"{len(failed)} TransXChange files failed to parse:")
     print(failed)
 
 # Group platforms into NaPTAN stations, with names and coordinates
+print("[3/5] Matching stops to NaPTAN stations", flush=True)
 data = add_stations(data, load_light_rail_stations())
+print(f"  {data['station_name'].isna().sum():,} stop calls without a matching station", flush=True)
 data["date"] = CHOSEN_DATE.strftime("%Y-%m-%d")
 data["arrival"] = data["arrival"].apply(format_time)
 data["departure"] = data["departure"].apply(format_time)
@@ -60,6 +65,7 @@ data['headcode'] = "None"
 data["departure_hour"] = data["departure"].apply(get_hour)
 
 
+print("[4/5] Working out the direction to each next stop", flush=True)
 stops = add_next_station_direction(data)
 
 # remove final stops (departure_hour = None)
@@ -68,6 +74,8 @@ stops = stops.dropna(subset = ['departure_hour'])
 # restrict to daytime only
 stops['departure_hour'] = stops['departure_hour'].astype(int)
 stops = stops[stops['departure_hour'].between(DAY_START, DAY_END)]
+
+print(f"[5/5] Counting departures per station, hour and direction ({DAY_START:04d}-{DAY_END:04d})", flush=True)
 
 # count how many trams/light rail trains from each station in each direction per hour
 direction_counts = (
