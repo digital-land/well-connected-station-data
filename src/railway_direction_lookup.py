@@ -5,9 +5,10 @@ import gzip
 import pandas as pd
 import json
 from dotenv import load_dotenv
-from notebooks.phoebe_files.helpers import add_next_station_direction, get_hour
+from helpers import add_next_station_direction, get_hour
 
-data_dir = "../../data/"
+# data/ at the repo root, wherever the script is run from
+data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 os.makedirs(data_dir, exist_ok=True)
 smart_path = os.path.join(data_dir, "smart.json.gz")
 stops_path = os.path.join(data_dir, "out.csv")

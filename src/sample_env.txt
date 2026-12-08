@@ -1,4 +1,4 @@
-# fill in with national rail login details and save as .env
+# fill in with Network Rail Open Data login details and save as src/.env
 NR_USER = "email address"
 NR_PASS = "password"
 

@@ -10,7 +10,8 @@ from helpers import add_next_station_direction, get_hour
 - Assigns one of N, E, S, W, NE, SE, NW, NE as direction
 """
 
-data_dir = "../../data/"
+# data/ at the repo root, wherever the script is run from
+data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 os.makedirs(data_dir, exist_ok=True)
 cif_path = os.path.join(data_dir, "CIF_ALL_FULL_DAILY_toc-full.CIF.gz")
 stops_path = os.path.join(data_dir, "out.csv")

@@ -1,6 +1,6 @@
 import pandas as pd
 import os
-from notebooks.phoebe_files.helpers import add_next_station_direction, get_hour
+from helpers import add_next_station_direction, get_hour
 from dotenv import load_dotenv
 
 """
@@ -10,11 +10,14 @@ This file currently reads in trams data from a csv instead of the API due to iss
 """
 
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+
+# data/ at the repo root, wherever the script is run from
+data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 CHOSEN_DATE = pd.Timestamp(os.getenv("CHOSEN_DATE"))
 DAY_START = int(os.getenv("DAY_START"))
 DAY_END = int(os.getenv("DAY_END"))
 
-data = pd.read_csv("data/trams/tram_stop_calls_2026-12-09.csv")
+data = pd.read_csv(os.path.join(data_dir, "trams", "tram_stop_calls_2026-12-09.csv"))
 
 # rename/wrangle columns to fit function used by railway data
 data = data.rename(columns = {'journey': "train_uid"})
