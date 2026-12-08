@@ -1,10 +1,13 @@
 import pandas as pd
 import os
-from helpers import add_next_station_direction, get_hour
 from dotenv import load_dotenv
+from helpers import add_next_station_direction, get_hour
+from tnds import download_regions, all_tram_calls, load_light_rail_stations, add_stations
 
 """
-This file currently reads in trams data from a csv instead of the API due to issues accessing the API through DAP.
+Downloads tram, metro and Underground timetables from the Traveline National
+Dataset (TNDS) FTP server, following notebooks/inital_analysis/tram_stations.ipynb.
+Needs a free TNDS account: https://www.travelinedata.org.uk/traveline-open-data/traveline-national-dataset/
 
 - Assigns one of N, E, S, W, NE, SE, NW, NE as direction
 """
@@ -13,14 +16,43 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 # data/ at the repo root, wherever the script is run from
 data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+os.makedirs(data_dir, exist_ok=True)
+
+tnds_user = os.getenv("TNDS_USER")
+tnds_password = os.getenv("TNDS_PASS")
+
 CHOSEN_DATE = pd.Timestamp(os.getenv("CHOSEN_DATE"))
 DAY_START = int(os.getenv("DAY_START"))
 DAY_END = int(os.getenv("DAY_END"))
 
-data = pd.read_csv(os.path.join(data_dir, "trams", "tram_stop_calls_2026-12-09.csv"))
+
+def format_time(t):
+    """Timedelta -> 'HH:MM:SS' (hours can pass 24 for after-midnight calls), or None if missing."""
+    if pd.isna(t):
+        return None
+    secs = int(t.total_seconds())
+    return f"{secs // 3600:02d}:{secs % 3600 // 60:02d}:{secs % 60:02d}"
+
+
+# Download the TNDS regional zips (about 1.45 GB). Zips already in data/ are reused;
+# TNDS refreshes weekly, so delete data/*.zip to get current timetables.
+download_regions(tnds_user, tnds_password, data_dir)
+
+# Stop calls on the chosen date for every light rail network
+data, failed = all_tram_calls(CHOSEN_DATE.date(), data_dir)
+if len(failed):
+    print(f"{len(failed)} TransXChange files failed to parse:")
+    print(failed)
+
+# Group platforms into NaPTAN stations, with names and coordinates
+data = add_stations(data, load_light_rail_stations())
+data["date"] = CHOSEN_DATE.strftime("%Y-%m-%d")
+data["arrival"] = data["arrival"].apply(format_time)
+data["departure"] = data["departure"].apply(format_time)
 
 # rename/wrangle columns to fit function used by railway data
-data = data.rename(columns = {'journey': "train_uid"})
+# journey codes are only unique within a service, so include network and service in the ID
+data['train_uid'] = data[['network', 'service_code', 'journey']].astype(str).agg('|'.join, axis=1)
 data['date_from'] = data['date']
 data['date_to'] = data['date']
 data['days_run'] = 3

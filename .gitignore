@@ -21,3 +21,4 @@ Thumbs.db
 # Downloaded / generated data (data/trams/*.csv are committed and kept)
 data/*.gz
 data/out.csv
+data/*.zip

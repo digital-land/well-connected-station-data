@@ -1,6 +1,12 @@
-# fill in with Network Rail Open Data login details and save as src/.env
+# fill in your login details and save as src/.env
+
+# Network Rail Open Data (railway scripts)
 NR_USER = "email address"
 NR_PASS = "password"
+
+# Traveline National Dataset FTP (tram_stations.py)
+TNDS_USER = "username"
+TNDS_PASS = "password"
 
 CHOSEN_DATE = "2026-12-09"
 DAY_START = 700
