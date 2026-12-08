@@ -8,10 +8,11 @@ from dotenv import load_dotenv
 from helpers import add_next_station_direction, get_hour
 
 # data/ at the repo root, wherever the script is run from
-data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-os.makedirs(data_dir, exist_ok=True)
-smart_path = os.path.join(data_dir, "smart.json.gz")
-stops_path = os.path.join(data_dir, "out.csv")
+data_dir = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
+raw_dir = os.path.join(data_dir, "raw", "railway")
+os.makedirs(raw_dir, exist_ok=True)
+smart_path = os.path.join(raw_dir, "smart.json.gz")
+stops_path = os.path.join(raw_dir, "out.csv")
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 user = os.getenv("NR_USER")
@@ -42,7 +43,7 @@ with gzip.open(smart_path, "rt", encoding="utf-8") as f:
     smart_json = json.load(f)
 
 
-corpus_path = os.path.join(data_dir, "corpus.json.gz")
+corpus_path = os.path.join(raw_dir, "corpus.json.gz")
 
 r_corpus = requests.get(
     "https://publicdatafeeds.networkrail.co.uk/ntrod/SupportingFileAuthenticate",

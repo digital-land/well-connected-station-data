@@ -10,12 +10,15 @@ from helpers import add_next_station_direction, get_hour
 - Assigns one of N, E, S, W, NE, SE, NW, NE as direction
 """
 
-# data/ at the repo root, wherever the script is run from
-data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-os.makedirs(data_dir, exist_ok=True)
-cif_path = os.path.join(data_dir, "CIF_ALL_FULL_DAILY_toc-full.CIF.gz")
-stops_path = os.path.join(data_dir, "out.csv")
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+
+# data/ at the repo root, wherever the script is run from:
+# downloads go in data/raw/railway (gitignored), results in data/outputs/<CHOSEN_DATE>
+data_dir = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
+raw_dir = os.path.join(data_dir, "raw", "railway")
+os.makedirs(raw_dir, exist_ok=True)
+cif_path = os.path.join(raw_dir, "CIF_ALL_FULL_DAILY_toc-full.CIF.gz")
+stops_path = os.path.join(raw_dir, "out.csv")
 
 user = os.getenv("NR_USER")
 password = os.getenv("NR_PASS")
@@ -205,4 +208,8 @@ direction_counts.columns.name = None
 
 print(direction_counts.sample(15))
 
-#direction_counts.to_csv("railway_counts_v1.csv")
+output_dir = os.path.join(data_dir, "outputs", CHOSEN_DATE.strftime("%Y-%m-%d"))
+os.makedirs(output_dir, exist_ok=True)
+output_path = os.path.join(output_dir, "railway_counts.csv")
+direction_counts.to_csv(output_path, index=False)
+print(f"Saved {output_path}")

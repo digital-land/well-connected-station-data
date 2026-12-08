@@ -31,6 +31,6 @@ python src/railway_stations.py
 python src/tram_stations.py
 ```
 
-Downloads are written to `data/` at the repo root, whichever folder you run from. The large downloads (`*.gz`, `*.zip`, `out.csv`) are gitignored.
+Downloads go in `data/raw/` (gitignored) and results in `data/outputs/<CHOSEN_DATE>/`, whichever folder you run from. See [data/README.md](../data/README.md).
 
-The tram script downloads the TNDS regional zips (about 1.45 GB) the first time it runs and reuses them after that. TNDS refreshes weekly, so delete `data/*.zip` to get current timetables.
+The tram script downloads the TNDS regional zips (about 1.45 GB) the first time it runs and reuses them after that. TNDS refreshes weekly, so delete `data/raw/tram/*.zip` to get current timetables.

@@ -14,9 +14,11 @@ Needs a free TNDS account: https://www.travelinedata.org.uk/traveline-open-data/
 
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
-# data/ at the repo root, wherever the script is run from
-data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-os.makedirs(data_dir, exist_ok=True)
+# data/ at the repo root, wherever the script is run from:
+# downloads go in data/raw/tram (gitignored), results in data/outputs/<CHOSEN_DATE>
+data_dir = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
+raw_dir = os.path.join(data_dir, "raw", "tram")
+os.makedirs(raw_dir, exist_ok=True)
 
 tnds_user = os.getenv("TNDS_USER")
 tnds_password = os.getenv("TNDS_PASS")
@@ -35,13 +37,13 @@ def format_time(t):
 
 
 # Download the TNDS regional zips (about 1.45 GB). Zips already in data/ are reused;
-# TNDS refreshes weekly, so delete data/*.zip to get current timetables.
+# TNDS refreshes weekly, so delete data/raw/tram/*.zip to get current timetables.
 print("[1/5] Downloading TNDS regional timetables", flush=True)
-download_regions(tnds_user, tnds_password, data_dir)
+download_regions(tnds_user, tnds_password, raw_dir)
 
 # Stop calls on the chosen date for every light rail network
 print(f"[2/5] Reading light rail timetables for {CHOSEN_DATE.date()}", flush=True)
-data, failed = all_tram_calls(CHOSEN_DATE.date(), data_dir)
+data, failed = all_tram_calls(CHOSEN_DATE.date(), raw_dir)
 print(f"  {len(data):,} stop calls", flush=True)
 if len(failed):
     print(f"{len(failed)} TransXChange files failed to parse:")
@@ -90,4 +92,8 @@ direction_counts.columns.name = None
 print(direction_counts)
 
 
-#direction_counts.to_csv('tram_counts_v1.csv')
+output_dir = os.path.join(data_dir, "outputs", CHOSEN_DATE.strftime("%Y-%m-%d"))
+os.makedirs(output_dir, exist_ok=True)
+output_path = os.path.join(output_dir, "tram_counts.csv")
+direction_counts.to_csv(output_path, index=False)
+print(f"Saved {output_path}")

@@ -18,8 +18,5 @@ venv/
 .DS_Store
 Thumbs.db
 
-# Downloaded / generated data (data/trams/*.csv are committed and kept)
-data/*.gz
-data/out.csv
-data/*.zip
-data/*.part
+# Downloaded data: fetched fresh on every run. data/outputs/ is committed.
+data/raw/
