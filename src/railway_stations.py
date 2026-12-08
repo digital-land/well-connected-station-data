@@ -4,7 +4,7 @@ import csv
 import gzip
 import pandas as pd
 from dotenv import load_dotenv
-from notebooks.phoebe_files.helpers import add_next_station_direction, get_hour
+from helpers import add_next_station_direction, get_hour
 
 """
 - Assigns one of N, E, S, W, NE, SE, NW, NE as direction
