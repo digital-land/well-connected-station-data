@@ -188,11 +188,19 @@ stations = pd.DataFrame({
 
 
 # combine schedules data and stations information
-print(f"[4/6] Joining stations and filtering to {CHOSEN_DATE.date()}, {DAY_START:04d}-{DAY_END:04d}", flush=True)
+print(f"[4/6] Joining stations and filtering to trains running on {CHOSEN_DATE.date()}", flush=True)
 stops_merged = stops.merge(stations, on="tiploc", how="left")
+
+# restrict to one day (keeps or drops whole trains, so each train's stops stay complete)
+stops_merged = filter_to_date(stops_merged, CHOSEN_DATE)
 
 # assign departure hour 07:00 -> 0700, 09:59 -> 0900 etc.
 stops_merged["departure_hour"] = stops_merged["public_departure"].apply(get_hour)
+
+# Direction needs each train's next stop, so work it out before removing any stops:
+# filtering first would drop the next stop of each train's last remaining departure
+print("[5/6] Working out the direction to each next stop", flush=True)
+stops_merged = add_next_station_direction(stops_merged)
 
 # remove final stop of journeys (departure_hour = None)
 stops_merged = stops_merged.dropna(subset = ['departure_hour'])
@@ -200,13 +208,8 @@ stops_merged = stops_merged.dropna(subset = ['departure_hour'])
 # restrict to daytime only
 stops_merged['departure_hour'] = stops_merged['departure_hour'].astype(int)
 stops_merged = stops_merged[stops_merged['departure_hour'].between(DAY_START, DAY_END)]
-
-# restrict to one day
-stops_merged = filter_to_date(stops_merged, CHOSEN_DATE)
-print(f"  {len(stops_merged):,} departures", flush=True)
-
-print("[5/6] Working out the direction to each next stop", flush=True)
-stops_merged = add_next_station_direction(stops_merged)
+print(f"  {len(stops_merged):,} departures between {DAY_START:04d} and {DAY_END:04d}", flush=True)
+print(f"  {stops_merged['direction'].isna().sum():,} without a direction (next stop has no NaPTAN location)", flush=True)
 
 print("[6/6] Counting departures per station, hour and direction", flush=True)
 
