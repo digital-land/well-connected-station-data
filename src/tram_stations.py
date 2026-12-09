@@ -1,7 +1,7 @@
 import pandas as pd
 import os
 from dotenv import load_dotenv
-from helpers import add_next_station_direction, get_hour
+from helpers import add_next_station_direction, get_hour, count_departures
 from tnds import download_regions, all_tram_calls, load_light_rail_stations, add_stations
 
 """
@@ -80,14 +80,8 @@ stops = stops[stops['departure_hour'].between(DAY_START, DAY_END)]
 print(f"[5/5] Counting departures per station, hour and direction ({DAY_START:04d}-{DAY_END:04d})", flush=True)
 
 # count how many trams/light rail trains from each station in each direction per hour
-direction_counts = (
-    stops
-    .groupby(["station", "station_name", "departure_hour", "direction"])
-    .size()
-    .unstack(fill_value = 0)
-    .reset_index()
-)
-direction_counts.columns.name = None
+stops = stops.rename(columns={"station": "naptan_code"})
+direction_counts = count_departures(stops, CHOSEN_DATE)
 
 print(direction_counts)
 

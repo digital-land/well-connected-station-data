@@ -4,7 +4,7 @@ import csv
 import gzip
 import pandas as pd
 from dotenv import load_dotenv
-from helpers import add_next_station_direction, get_hour
+from helpers import add_next_station_direction, get_hour, count_departures
 
 """
 - Assigns one of N, E, S, W, NE, SE, NW, NE as direction
@@ -29,17 +29,30 @@ DAY_END = int(os.getenv("DAY_END"))
 
 # Import Network Rail data
 print("[1/6] Downloading the Network Rail timetable (CIF)", flush=True)
-r = requests.get(
-    "https://publicdatafeeds.networkrail.co.uk/ntrod/CifFileAuthenticate",
-    params={"type": "CIF_ALL_FULL_DAILY", "day": "toc-full.CIF.gz"},
-    auth=(user, password),
-    stream=True,
-)
-r.raise_for_status()
-with open(cif_path, "wb") as f:
-    for chunk in r.iter_content(1 << 20):
-        f.write(chunk)
-print(f"  Saved {cif_path} ({os.path.getsize(cif_path) / 1e6:,.0f} MB)", flush=True)
+# A CIF file already in data/raw/railway is reused; delete it to download a current one
+# (the full extract is refreshed weekly).
+if os.path.exists(cif_path):
+    print(f"  Using existing {cif_path}", flush=True)
+else:
+    r = requests.get(
+        "https://publicdatafeeds.networkrail.co.uk/ntrod/CifFileAuthenticate",
+        params={"type": "CIF_ALL_FULL_DAILY", "day": "toc-full.CIF.gz"},
+        auth=(user, password),
+        stream=True,
+    )
+    r.raise_for_status()
+    # download to a .part file so an interrupted download isn't mistaken for a complete file
+    part_path = cif_path + ".part"
+    with open(part_path, "wb") as f:
+        for chunk in r.iter_content(1 << 20):
+            f.write(chunk)
+    os.replace(part_path, cif_path)
+    print(f"  Saved {cif_path} ({os.path.getsize(cif_path) / 1e6:,.0f} MB)", flush=True)
+
+# The header (HD) record holds the date Network Rail extracted the timetable
+with gzip.open(cif_path, "rt", encoding="latin-1") as f:
+    extract_date = pd.to_datetime(f.readline()[22:28], format="%d%m%y")
+print(f"  Timetable extracted on {extract_date.date()}", flush=True)
 
 # Import NaPTAN station data
 print("[2/6] Downloading NaPTAN rail stations", flush=True)
@@ -167,6 +180,7 @@ print(f"  {len(stops):,} stops", flush=True)
 
 stations = pd.DataFrame({
     "tiploc": naptan["ATCOCode"].str.removeprefix("9100"),
+    "naptan_code": naptan["ATCOCode"],
     "station_name": naptan["CommonName"].str.removesuffix(" Rail Station"),
     "latitude": naptan["Latitude"].astype(float),
     "longitude": naptan["Longitude"].astype(float),
@@ -197,14 +211,8 @@ stops_merged = add_next_station_direction(stops_merged)
 print("[6/6] Counting departures per station, hour and direction", flush=True)
 
 # count trains in each direction per station per hour
-direction_counts = (
-    stops_merged
-    .groupby(["tiploc", "station_name", "departure_hour", "direction"])
-    .size()
-    .unstack(fill_value = 0)
-    .reset_index()
-)
-direction_counts.columns.name = None
+stops_merged["network"] = "National Rail"
+direction_counts = count_departures(stops_merged, CHOSEN_DATE)
 
 print(direction_counts.sample(15))
 

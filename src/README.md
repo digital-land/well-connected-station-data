@@ -34,3 +34,5 @@ python src/tram_stations.py
 Downloads go in `data/raw/` (gitignored) and results in `data/outputs/<CHOSEN_DATE>/`, whichever folder you run from. See [data/README.md](../data/README.md).
 
 The tram script downloads the TNDS regional zips (about 1.45 GB) the first time it runs and reuses them after that. TNDS refreshes weekly, so delete `data/raw/tram/*.zip` to get current timetables.
+
+The railway script works the same way: it reuses `data/raw/railway/CIF_ALL_FULL_DAILY_toc-full.CIF.gz` if it's there, and prints the date Network Rail extracted it. Delete the file to download a current one.

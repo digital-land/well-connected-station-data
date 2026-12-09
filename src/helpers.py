@@ -71,3 +71,29 @@ def get_hour(time: str | None) -> str | None:
         return None
 
     return str(time).zfill(4)[:2] + "00"
+
+# Columns shared by every output, in this order. Station coordinates are left out: get them by
+# joining naptan_code to reference in planning.data.gov.uk's transport-access-node dataset.
+OUTPUT_KEYS = ["naptan_code", "station_name", "network"]
+DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+
+
+def count_departures(stops: pd.DataFrame, date: pd.Timestamp) -> pd.DataFrame:
+    """Count departures per station, hour and direction in the standard output format.
+
+    stops needs the OUTPUT_KEYS columns plus departure_hour (an int such as 700) and direction.
+    """
+    counts = (
+        stops
+        .groupby(OUTPUT_KEYS + ["departure_hour", "direction"])
+        .size()
+        .unstack("direction", fill_value=0)
+        .reindex(columns=DIRECTIONS, fill_value=0)  # every direction, in compass order
+    )
+    counts["total"] = counts.sum(axis=1)
+    counts = counts.reset_index().sort_values(["naptan_code", "departure_hour"])
+    counts.columns.name = None
+
+    counts["departure_hour"] = counts["departure_hour"].map(lambda h: f"{int(h) // 100:02d}:00")
+    counts.insert(0, "date", pd.Timestamp(date).strftime("%Y-%m-%d"))
+    return counts.reset_index(drop=True)
